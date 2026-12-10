@@ -1,3 +1,4 @@
+import {liveBoard,liveDesktop} from './live-mode.mjs?v=live-score-1';
 import {CENTRE,IDEAS,blankCard,countFilled,cardErrors,winningLines,shuffledCells,swapCells,parseInvite,safeMarks,randomIdeas,fillWithIdeas} from './core.mjs';
 import {API_URL as ENDPOINT} from './config.js';
 const $=id=>document.getElementById(id);
@@ -7,7 +8,10 @@ const storage={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{
 let token='',roomId='',cards=[],draft=blankCard(),dirty=false,selectedMove=null,activeView='editor',current=null,playing=false,marks=new Set(),toastTimer,dialogResolve,drag=null,refreshing=false,booting=false;
 let saving=false,storageWarning=false,deleting=false;
 const draftKey=()=>`awards-night:draft:${roomId}`;
-const progressKey=(card=current)=>`awards-night:progress:${roomId}:${card.id}`;
+const liveMedia=matchMedia(liveDesktop);
+const live=liveBoard({panel:$('live-view'),picker:$('live-picker'),boards:$('live-boards'),status:$('live-status'),request:()=>api('live'),storageKey:()=>`awards-night:live-boards:${roomId}`});
+let score=null;
+const sharedScoreCache=new Map();
 function toast(message,error=false){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,error?6500:3800);}
 function confirmDialog(title,description,confirmText='Continue',danger=false){
   if(dialogResolve)finishDialog(false);
@@ -69,7 +73,20 @@ function moveDrag(event){if(!drag)return;if(!drag.moved&&Math.hypot(event.client
 function endDrag(){if(!drag)return;const info=drag;if(info.moved){info.handle.dataset.suppressClick='true';setTimeout(()=>delete info.handle.dataset.suppressClick,100);const target=info.target;cancelDrag();if(target!==null&&target!==info.from)swapSquare(info.from,target);}else cancelDrag();}
 function cancelDrag(){for(const cell of $('edit-grid').children)cell.classList.remove('dragging','drop-target');drag=null;}
 function setDraft(value,isDirty=false){draft={...value,cells:[...value.cells]};dirty=isDirty;$('card-name').value=draft.title;$('player-name').value=draft.creator;$('free-space').checked=draft.free_space;$('draft-status').textContent=isDirty?'Restored draft':draft.id?'Editing saved card':'New card';renderEditGrid();updateEditorMeta();renderIdeas();}
-function setView(view){activeView=view;for(const id of ['editor','gallery','card-view'])$(id).hidden=id!==view;$('create-tab').classList.toggle('active',view==='editor');$('gallery-tab').classList.toggle('active',view!=='editor');$('create-tab').toggleAttribute('aria-current',view==='editor');$('gallery-tab').toggleAttribute('aria-current',view!=='editor');if(view==='editor')$('create-tab').setAttribute('aria-current','page');else $('gallery-tab').setAttribute('aria-current','page');if(view==='gallery')renderGallery();if(view!=='card-view'){document.body.classList.remove('focus');playing=false;const url=new URL(location.href);url.hash=new URLSearchParams({invite:token});history.replaceState(null,'',url);}}
+function setView(view){
+  if(view==='live-view'&&!liveMedia.matches)view='gallery';
+  if(activeView==='live-view'&&view!=='live-view')live.close();
+  activeView=view;
+  for(const id of ['editor','gallery','card-view','live-view'])$(id).hidden=id!==view;
+  for(const [id,active] of [['create-tab',view==='editor'],['gallery-tab',view==='gallery'||view==='card-view'],['live-tab',view==='live-view']]){
+    $(id).classList.toggle('active',active);if(active)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
+  }
+  if(view==='gallery')renderGallery();if(view==='live-view')live.open();
+  if(view!=='card-view'){
+    document.body.classList.remove('focus');playing=false;
+    const url=new URL(location.href);url.hash=new URLSearchParams({invite:token});history.replaceState(null,'',url);
+  }
+}
 function renderIdeas(){$('idea-pool').replaceChildren();for(const idea of randomIdeas(draft,12)){const button=textNode('button',idea,'idea-chip');button.dataset.idea=idea;button.addEventListener('click',()=>{const i=draft.cells.findIndex((t,i)=>!(draft.free_space&&i===CENTRE)&&!t.trim());if(i<0){toast('Your card is full. Edit a square or shuffle your layout.');return;}draft.cells[i]=idea;saveDraft();renderEditGrid();toast('Prediction added.');});$('idea-pool').append(button);}}
 function dotMap(card,progress){const map=textNode('span','','dotmap');map.setAttribute('aria-hidden','true');for(let i=0;i<25;i++)map.append(textNode('i','',card.free_space&&i===CENTRE?'free-dot':progress.has(i)?'hit':''));return map;}
 function renderGallery(){
@@ -77,21 +94,75 @@ function renderGallery(){
   const visible=cards.filter(c=>`${c.title} ${c.creator}`.toLocaleLowerCase().includes(search)).sort((a,b)=>sort==='name'?a.title.localeCompare(b.title):sort==='creator'?a.creator.localeCompare(b.creator):new Date(b.updated_at)-new Date(a.updated_at));
   $('gallery-grid').replaceChildren();$('card-count').textContent=cards.length;$('gallery-empty').hidden=visible.length>0;
   if(!visible.length){$('gallery-empty').querySelector('h3').textContent=search?'No matching cards.':'No calls on the board. Yet.';$('gallery-empty').querySelector('p').textContent=search?'Try a different card name or creator.':'Every great bingo night starts with a few bold predictions.';$('empty-create').hidden=!!search;}
-  for(const card of visible){const article=document.createElement('article');article.className='gallery-card';const footer=document.createElement('div');footer.className='gallery-card-bottom';const stored=storage.get(progressKey(card));const progress=safeMarks(stored?.version===card.version?stored.marks:[],card),n=progress.size-Number(card.free_space);
+  for(const card of visible){const article=document.createElement('article');article.className='gallery-card';const footer=document.createElement('div');footer.className='gallery-card-bottom';const stored=sharedScoreCache.get(card.id);const progress=safeMarks(stored?.version===card.version?stored.marks:[],card),n=progress.size-Number(card.free_space);
   const play=textNode('button',n?'Continue playing':'Start playing','button primary small');play.onclick=()=>openCard(card.id,true);
   const open=textNode('button','View card','button subtle small');open.onclick=()=>openCard(card.id);footer.append(play,open);
-  article.append(dotMap(card,progress),textNode('h3',card.title),textNode('p','By '+card.creator),textNode('span',n?n+' of '+(25-Number(card.free_space))+' marked on this device':'Not started on this device','mp-count'),footer);$('gallery-grid').append(article);}
+  article.append(dotMap(card,progress),textNode('h3',card.title),textNode('p','By '+card.creator),textNode('span',n?n+' of '+(25-Number(card.free_space))+' marked':'Shared live scoring','mp-count'),footer);$('gallery-grid').append(article);}
 }
 async function refreshCards(showFeedback=false){if(refreshing)return;refreshing=true;$('refresh-cards').disabled=true;try{const data=await api('list');cards=data.cards;renderGallery();if(showFeedback)toast('Collection refreshed.');}catch(e){if(showFeedback)toast(e.message,true);}finally{refreshing=false;$('refresh-cards').disabled=false;}}
 async function openCard(id,start=false){
-  try{await preparePlay();const data=await api('get',{id});current=data.card;playing=start;const saved=storage.get(progressKey());marks=safeMarks(saved?.version===current.version?saved.marks:[],current);setView('card-view');$('view-title').textContent=current.title;$('view-player').textContent=`A card by ${current.creator}`;renderPlay();const url=new URL(location.href);url.hash=new URLSearchParams({invite:token,card:current.id});history.replaceState(null,'',url);$('card-view').scrollIntoView({behavior:'smooth',block:'start'});}
+  try{await preparePlay();const data=await api('get',{id});const card=data.card;const state={card,base:safeMarks([],card),pending:[],busy:false,error:false};
+    try{const shared=await api('progress',{id:card.id,version:card.version});state.base=scoreMarks(shared,card);rememberShared(state);}catch{state.error=true;}
+    current=card;score=state;playing=start;marks=new Set(state.base);setView('card-view');$('view-title').textContent=current.title;$('view-player').textContent=`A card by ${current.creator}`;renderPlay();const url=new URL(location.href);url.hash=new URLSearchParams({invite:token,card:current.id});history.replaceState(null,'',url);$('card-view').scrollIntoView({behavior:'smooth',block:'start'});}
   catch(e){toast(e.message,true);}
 }
 let surface;
 async function preparePlay(){
   if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=card-reveal-1');surface=playSurface($('play-grid'));}
 }
-function toggleMark(i){const before=winningLines(marks).length;if(marks.has(i))marks.delete(i);else marks.add(i);const ok=storage.set(progressKey(),{version:current.version,marks:[...marks]});if(!ok)toast("Marks could not be saved on this device.",true);renderPlay();if(winningLines(marks).length>before)toast("BINGO! That’s a winning line.");}
+function scoreMarks(data,card){
+  if(!Array.isArray(data.progress))throw Error('Missing shared progress');
+  return safeMarks(data.progress,card);
+}
+function rememberShared(state){sharedScoreCache.set(state.card.id,{version:state.card.version,marks:[...state.base]});}
+function showScoreState(){
+  const el=$('share-progress-status');el.hidden=!playing||!score;
+  if(!score)return;
+  el.classList.toggle('sync-error',score.error);
+  el.textContent=score.error?'Not synced. Open the card again or retry your mark.':score.pending.length?'Sharing your update…':'Marks are shared with this room.';
+}
+function refreshScore(state){
+  if(state!==score||activeView!=='card-view')return;
+  const next=new Set(state.base);
+  for(const op of state.pending){
+    if(op.action==='reset_progress'){next.clear();if(state.card.free_space)next.add(CENTRE);}
+    else if(op.marked)next.add(op.index);
+    else next.delete(op.index);
+  }
+  const unchanged=next.size===marks.size&&[...next].every(i=>marks.has(i));
+  if(unchanged){showScoreState();return;}
+  marks=next;renderPlay();
+}
+async function sendScore(state){
+  if(state.busy)return;state.busy=true;
+  try{
+    while(state.pending.length){
+      const {action,...payload}=state.pending[0];
+      if(state===score&&activeView==='card-view')showScoreState();
+      try{
+        const before=winningLines(state.base).length;
+        const result=await api(action,{id:state.card.id,version:state.card.version,...payload});
+        state.base=scoreMarks(result,state.card);rememberShared(state);state.error=false;
+        if(state===score&&activeView==='card-view'){
+          if(action==='reset_progress')toast('Shared board reset. Ready for another round.');
+          else if(winningLines(state.base).length>before)toast('BINGO! That’s a winning line.');
+        }
+      }catch(error){
+        state.error=true;
+        if(state===score&&activeView==='card-view')toast(error.code==='conflict'?'This card was edited. Reopen it before marking.':'Could not share that change. Try it again.',true);
+        if(error.code==='conflict'){state.pending.splice(1);}
+      }finally{state.pending.shift();refreshScore(state);}
+    }
+  } finally{state.busy=false;}
+}
+function queueScore(action,payload={}){
+  if(!score||score.card!==current||!playing)return;
+  score.error=false;score.pending.push({action,...payload});refreshScore(score);void sendScore(score);
+}
+function toggleMark(i){
+  if(!Number.isInteger(i)||i<0||i>24||(current?.free_space&&i===CENTRE))return;
+  queueScore('mark',{index:i,marked:!marks.has(i)});
+}
 function savedTime(value,now=Date.now()){
   const ms=typeof value==='string'&&value.trim()?Date.parse(value):NaN;
   if(!Number.isFinite(ms)||ms>now+60000)return null;
@@ -103,6 +174,7 @@ function savedTime(value,now=Date.now()){
   return {iso:date.toISOString(),date:date.toLocaleString(),relative};
 }
 function renderPlay(){
+  showScoreState();
   const lines=winningLines(marks),winning=new Set(lines.flat());$('play-grid').replaceChildren();$('play-grid').classList.toggle('active',playing);
   current.cells.forEach((text,i)=>{const button=document.createElement('button');button.className='play-cell';button.disabled=!playing||(current.free_space&&i===CENTRE);button.setAttribute('aria-label',`${current.free_space&&i===CENTRE?'Free space':text}${marks.has(i)?', marked':''}`);button.setAttribute('aria-pressed',String(marks.has(i)));if(marks.has(i))button.classList.add('marked');if(winning.has(i))button.classList.add('winning');if(current.free_space&&i===CENTRE){button.classList.add('free-cell');button.append(icon('star'),textNode('strong','FREE SPACE'));}else button.append(textNode('span',text,'preview-words'));
     button.addEventListener('click',()=>{toggleMark(i);});$('play-grid').append(button);});
@@ -135,6 +207,9 @@ $('reset-card').addEventListener('click',async()=>{
   if(!await confirmDialog('Reset all predictions?',description,'Reset predictions'))return;
   draft.cells=Array(25).fill('');saveDraft();renderEditGrid();renderIdeas();toast('Predictions cleared. Your card details are kept.');
 });
+function updateLiveTab(){$('live-tab').hidden=!liveMedia.matches;if(!liveMedia.matches&&activeView==='live-view')setView('gallery');}
+liveMedia.addEventListener('change',updateLiveTab);updateLiveTab();
+$('live-tab').addEventListener('click',()=>setView('live-view'));
 $('create-tab').addEventListener('click',()=>setView('editor'));$('gallery-tab').addEventListener('click',()=>{setView('gallery');refreshCards();});$('back-collection').addEventListener('click',()=>{setView('gallery');refreshCards();});
 for(const id of ['gallery-create','empty-create'])$(id).addEventListener('click',()=>{setView('editor');$('card-name').focus();});
 $('card-search').addEventListener('input',renderGallery);$('card-sort').addEventListener('change',renderGallery);$('refresh-cards').addEventListener('click',()=>refreshCards(true));
@@ -142,7 +217,7 @@ $('invite-button').addEventListener('click',()=>copyText(shareUrl(),'Private roo
 $('share-card').addEventListener('click',()=>copyText(shareUrl(current.id),'Private card link copied.'));
 $('print-card').addEventListener('click',()=>window.print());
 $('play-toggle').addEventListener('click',()=>{playing=!playing;if(!playing){document.body.classList.remove('focus');}renderPlay();});
-$('reset-marks').addEventListener('click',async()=>{if(await confirmDialog('Clear your marks?','This resets your play progress on this device. The saved card stays in your collection.','Reset marks')){marks=safeMarks([],current);storage.set(progressKey(),{version:current.version,marks:[...marks]});renderPlay();toast('Fresh board. Ready for another round.');}});
+$('reset-marks').addEventListener('click',async()=>{if(await confirmDialog('Clear shared marks?','This clears play progress for everyone viewing this card. The saved predictions stay in your collection.','Reset shared marks'))queueScore('reset_progress');});
 $('edit-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','You have another unsaved draft. Opening this card for editing will replace it.','Edit this card'))return;setDraft(current);setView('editor');toast('Editing this shared card. Saving changes resets play progress for this card.');$('card-name').focus();});
 $('duplicate-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','Your unsaved draft will be replaced by a copy of this card.','Make a copy'))return;const copy={...current,title:(current.title+' (copy)').slice(0,60)};delete copy.id;delete copy.version;setDraft(copy,true);saveDraft();setView('editor');$('card-name').focus();toast('Your copy is ready to edit. Save it as a new card.');});
 async function deleteSharedCard(card){
