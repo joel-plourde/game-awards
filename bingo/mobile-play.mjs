@@ -11,7 +11,8 @@ let view=['list','board'].includes(savedView)?savedView:phone?'list':'board';
 // Rebase legacy values below the current default without losing the preferred view.
 const legacySize=legacy.textSize??([0,2].includes(legacy.size)?legacy.size:undefined);
 let size=validSize(prefs.textSize)?prefs.textSize:validSize(legacySize)&&legacySize>=defaultSize?legacySize:defaultSize;
-function remember(){try{localStorage.setItem(key,JSON.stringify({view,textSize:size}))}catch{}}
+let mobileFocusSize=validSize(prefs.mobileFocusSize)?prefs.mobileFocusSize:-1;
+function remember(){try{localStorage.setItem(key,JSON.stringify({view,textSize:size,mobileFocusSize}))}catch{}}
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n}
 export function playSurface(grid){
   const root=el('section','mobile-play');grid.before(root);
@@ -30,22 +31,24 @@ export function playSurface(grid){
     hintText.textContent=active?'Read the full prediction, then choose Mark square when it happens.':'Enter Bingo mode to tap a square, read the full prediction, and mark it when it happens.';
     banner.hidden=false;
   }
-  function sizeControls(refresh){
-    board.dataset.textStep=size;
+  function sizeControls(refresh,compact=false){
+    const shown=compact?mobileFocusSize:size;
+    board.dataset.textStep=shown;
     const bar=el('div','mp-options');bar.append(el('span','','Text size'));
     function changeSize(next,focusClass){
-      size=next;remember();refresh();
+      if(compact)mobileFocusSize=next;else size=next;
+      remember();refresh();
       (preview.hidden?root:preview).querySelector('.mp-'+focusClass)?.focus({preventScroll:true});
     }
     for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){
-      const btn=el('button','mp-'+c,t);btn.type='button';btn.disabled=!validSize(size+d);
+      const btn=el('button','mp-'+c,t);btn.type='button';btn.disabled=!validSize(shown+d);
       btn.setAttribute('aria-label',d<0?'Decrease text size':'Increase text size');
-      btn.onclick=()=>{const next=size+d;if(validSize(next))changeSize(next,next===minSize?'more':next===maxSize?'less':c)};
+      btn.onclick=()=>{const next=shown+d;if(validSize(next))changeSize(next,next===minSize?'more':next===maxSize?'less':c)};
       bar.append(btn)
     }
     const reset=el('button','mp-reset-size','Default');
     reset.type='button';reset.setAttribute('aria-label','Reset text size to default');
-    reset.onclick=()=>changeSize(defaultSize,'reset-size');bar.append(reset);
+    reset.onclick=()=>changeSize(compact?-1:defaultSize,'reset-size');bar.append(reset);
     return bar
   }
   function showPreview(){hide();hint(false);preview.hidden=false;preview.replaceChildren(sizeControls(showPreview))}
@@ -55,7 +58,8 @@ export function playSurface(grid){
   popup.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
   function render(card,marks,onMark){
     preview.hidden=true;model=[card,marks,onMark];if(grid.id==='play-grid'){document.body.classList.toggle('focus',view==='board');document.getElementById('exit-focus').hidden=view!=='board'}
-    root.hidden=false;root.replaceChildren();root.dataset.size=size;
+    const compact=phone&&view==='board';
+    root.hidden=false;root.replaceChildren();root.dataset.size=compact?mobileFocusSize:size;
     grid.closest('.bingo-board').classList.add('use-play-surface');
     const lines=winningLines(marks),win=new Set(lines.flat());
     function button(text,fn,cls='',pressed){const b=el('button',cls,text);b.type='button';if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',fn);return b}
@@ -66,7 +70,7 @@ export function playSurface(grid){
     const modes=el('div','mp-tabs');
     for(const v of ['list','board'])modes.append(button(v==='list'?'List':'Focus',()=>change(()=>view=v,'.mp-'+v),'mp-'+v,view===v));
     root.append(modes);
-    hint(true);root.append(sizeControls(()=>render(...model)));
+    hint(true);root.append(sizeControls(()=>render(...model),compact));
     const box=el('div','mp-'+view+'-cells');
     if(view==='board'){box.append(el('span',''));for(const letter of 'BINGO')box.append(el('b','mp-letter',letter))}
     function inspect(i){

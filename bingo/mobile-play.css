@@ -107,3 +107,25 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
     font-size:var(--desktop-focus-font);line-height:1.23;
   }
 }
+ 
+/* Keep phone Focus compact, with readable steps independent of List and preview. */
+@media screen and (max-width:780px){
+  .mobile-play{--phone-focus-font:.60rem}
+  .mobile-play[data-size="-4"]{--phone-focus-font:.50625rem}
+  .mobile-play[data-size="-3"]{--phone-focus-font:.5375rem}
+  .mobile-play[data-size="-2"]{--phone-focus-font:.56875rem}
+  .mobile-play[data-size="0"]{--phone-focus-font:.6625rem}
+  .mobile-play[data-size="1"]{--phone-focus-font:.725rem}
+  .mobile-play[data-size="2"]{--phone-focus-font:.80rem}
+  .mp-board-cells{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .mp-board-cells .mp-cell{
+    display:grid;align-content:center;min-height:min-content;
+    padding:3px;overflow-wrap:anywhere;
+  }
+  .mp-board-cells .mp-cell.checked{padding-bottom:12px}
+  .mp-board-cells .mp-check{font-size:10px;line-height:1}
+  .bingo-board[data-text-step] .mp-board-cells .mp-cell .mp-word{
+    display:block;overflow:visible;-webkit-line-clamp:unset;
+    font-size:var(--phone-focus-font);line-height:1.14;
+  }
+}
