@@ -5,18 +5,36 @@ let prefs={};try{prefs=JSON.parse(localStorage.getItem(key))||{}}catch{}
 let view=['list','board'].includes(prefs.view)?prefs.view:matchMedia('(max-width:780px)').matches?'list':'board';
 const phone=matchMedia('(max-width:780px)').matches;
 // Earlier versions also saved size 1 when only the view was changed.
-let size=[-1,0,1,2].includes(prefs.textSize)?prefs.textSize:
-  [0,2].includes(prefs.size)?prefs.size:phone?0:1;
+let size=[-4,-3,-2,-1,0,1,2].includes(prefs.textSize)?prefs.textSize:
+  [0,2].includes(prefs.size)?prefs.size:phone?-1:1;
 function remember(){try{localStorage.setItem(key,JSON.stringify({view,textSize:size}))}catch{}}
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n}
 export function playSurface(grid){
   const root=el('section','mobile-play');grid.before(root);
+  const board=grid.closest('.bingo-board'),preview=el('div','mp-preview-tools');
+  board.querySelector('.bingo-letters').before(preview);
+  function hint(active){
+    const banner=el('aside','mp-hint');
+    banner.append(el('strong','',active?'Called it?':'Scout your squares.'),el('span','',active?'Tap a square to read the full prediction, then choose Mark square when it happens.':'Enter bingo mode to open predictions and mark your calls.'));
+    return banner
+  }
+  function sizeControls(refresh){
+    board.dataset.textStep=size;
+    const bar=el('div','mp-options');bar.append(el('span','','Text size'));
+    for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){
+      const btn=el('button','mp-'+c,t);btn.type='button';btn.disabled=size+d < -4 || size+d > 2;
+      btn.setAttribute('aria-label',d<0?'Decrease text size':'Increase text size');
+      btn.onclick=()=>{size+=d;remember();refresh();board.querySelector((preview.hidden?'.mobile-play ':'.mp-preview-tools ')+(size===-4?'.mp-more':size===2?'.mp-less':'.mp-'+c))?.focus({preventScroll:true})};
+      bar.append(btn)
+    }return bar
+  }
+  function showPreview(){hide();preview.hidden=false;preview.replaceChildren(sizeControls(showPreview),hint(false))}
   let model;
   const popup=el('dialog','prediction-popup');popup.setAttribute('aria-labelledby','prediction-title');document.body.append(popup);
   popup.addEventListener('click',e=>{if(e.target===popup)popup.close()});
   popup.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
   function render(card,marks,onMark){
-    model=[card,marks,onMark];if(grid.id==='play-grid'){document.body.classList.toggle('focus',view==='board');document.getElementById('exit-focus').hidden=view!=='board'}
+    preview.hidden=true;model=[card,marks,onMark];if(grid.id==='play-grid'){document.body.classList.toggle('focus',view==='board');document.getElementById('exit-focus').hidden=view!=='board'}
     root.hidden=false;root.replaceChildren();root.dataset.size=size;
     grid.closest('.bingo-board').classList.add('use-play-surface');
     const lines=winningLines(marks),win=new Set(lines.flat());
@@ -28,9 +46,7 @@ export function playSurface(grid){
     const modes=el('div','mp-tabs');
     for(const v of ['list','board'])modes.append(button(v==='list'?'List':'Focus',()=>change(()=>view=v,'.mp-'+v),'mp-'+v,view===v));
     root.append(modes);
-    const options=el('div','mp-options');options.append(el('span','','Text size'));
-    for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){const b=button(t,()=>change(()=>size+=d,'.mp-'+(size+d===-1?'more':size+d===2?'less':c)),'mp-'+c);b.disabled=size+d< -1||size+d>2;b.setAttribute('aria-label',d<0?'Decrease text size':'Increase text size');options.append(b)}
-    root.append(options);
+    root.append(sizeControls(()=>render(...model)),hint(true));
     const box=el('div','mp-'+view+'-cells');
     if(view==='board'){box.append(el('span',''));for(const letter of 'BINGO')box.append(el('b','mp-letter',letter))}
     function inspect(i){
@@ -59,6 +75,6 @@ export function playSurface(grid){
     });root.append(box);
 
   }
-  function hide(){root.hidden=true;grid.closest('.bingo-board').classList.remove('use-play-surface')}
-  hide();return {render,hide,leaveFocus(){view='list';remember();render(...model);root.querySelector('.mp-list')?.focus()}}
+  function hide(){preview.hidden=true;root.hidden=true;grid.closest('.bingo-board').classList.remove('use-play-surface')}
+  hide();return {render,hide,showPreview,leaveFocus(){view='list';remember();render(...model);root.querySelector('.mp-list')?.focus()}}
 }

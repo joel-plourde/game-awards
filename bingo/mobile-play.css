@@ -54,3 +54,23 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 .mobile-play[data-size="0"] .mp-board-cells .mp-word{font-size:clamp(.6875rem,2.55cqi,.9rem)}
 .mobile-play[data-size="2"] .mp-board-cells .mp-word{font-size:clamp(.875rem,3.5cqi,1.22rem)}
 }
+
+@media screen {
+.mp-hint{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2em .6em;background:#182c3f;border-left:3px solid #499ef1;border-radius:4px;padding:9px 12px;margin:0 0 12px;color:#d3e4f6;font-size:.83rem;line-height:1.4}.mp-hint strong{color:#a8d6ff}.mp-preview-tools{background:#191c20}.mp-preview-tools .mp-options button{color:#fff;border:1px solid #45515d;background:#272c33;border-radius:5px;min-height:44px;min-width:44px}
+.bingo-board[data-text-step="-4"]{--preview-size:clamp(.53rem,1.60cqi,0.72rem)}
+.mobile-play[data-size="-4"] .mp-list-cells .mp-word{font-size:.625rem}
+.bingo-board[data-text-step="-3"]{--preview-size:clamp(.56rem,1.92cqi,0.82rem)}
+.mobile-play[data-size="-3"] .mp-list-cells .mp-word{font-size:.6875rem}
+.bingo-board[data-text-step="-2"]{--preview-size:clamp(.59rem,2.24cqi,0.92rem)}
+.mobile-play[data-size="-2"] .mp-list-cells .mp-word{font-size:.75rem}
+.bingo-board[data-text-step="-1"]{--preview-size:clamp(.625rem,2.56cqi,1.02rem)}
+.mobile-play[data-size="-1"] .mp-list-cells .mp-word{font-size:.8125rem}
+.bingo-board[data-text-step="0"]{--preview-size:clamp(.6875rem,2.88cqi,1.12rem)}
+.mobile-play[data-size="0"] .mp-list-cells .mp-word{font-size:.9rem}
+.bingo-board[data-text-step="1"]{--preview-size:clamp(.75rem,3.20cqi,1.22rem)}
+.mobile-play[data-size="1"] .mp-list-cells .mp-word{font-size:1rem}
+.bingo-board[data-text-step="2"]{--preview-size:clamp(.875rem,3.52cqi,1.32rem)}
+.mobile-play[data-size="2"] .mp-list-cells .mp-word{font-size:1.22rem}
+.bingo-board[data-text-step] .mp-board-cells .mp-cell .mp-word,#playing-board[data-text-step] #play-grid .preview-words,#playing-board[data-text-step] #play-grid .free-cell strong{font-size:var(--preview-size)}
+}
+@media print{.mp-preview-tools{display:none!important}}
