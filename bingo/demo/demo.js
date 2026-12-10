@@ -18,7 +18,7 @@ function render(){
   $('demo-edit').classList.toggle('active',!playing);$('demo-play').classList.toggle('active',playing);
   $('demo-edit').setAttribute('aria-current',playing?'false':'page');$('demo-play').setAttribute('aria-current',playing?'page':'false');
   $('demo-mode-label').textContent=playing?'PLAY MODE':'EDIT MODE';$('demo-mode-title').textContent=playing?'Make your calls.':'Make it your own.';
-  $('demo-help').textContent=playing?'Tap squares as predictions happen. Tap again to unmark.':'Type in the squares. Drag a handle, or select two handles to swap them.';
+  $('demo-help').textContent=playing?'Tap a square to read its prediction, then mark or unmark it.':'Type in the squares. Drag a handle, or select two handles to swap them.';
   const lines=winningLines(marks),winning=new Set(lines.flat());$('demo-lines').textContent=lines.length;$('demo-marks').textContent=marks.size-1;
   $('demo-grid').replaceChildren();$('demo-grid').classList.toggle('active',playing);
   card.cells.forEach((text,index)=>{
