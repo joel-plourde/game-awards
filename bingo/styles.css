@@ -3,3 +3,40 @@
 .delete-edit-card{color:#f4a6ad;border-color:#9b5b634d;font-size:10px;margin-top:15px}.delete-edit-card:hover{background:#ff899410;border-color:#c57a84}.settings-panel>.delete-edit-card{grid-column:1/-1}
 
 .idea-actions{display:flex;align-items:center;gap:16px}.idea-actions>p{font-size:9px;color:var(--muted);margin:0}.idea-actions .button{font-size:9px;min-height:30px;padding:6px 9px}.settings-panel>#reset-card{display:flex;justify-content:center;gap:5px}.settings-panel>#reset-card svg{width:12px;height:12px}@media(max-width:540px){.idea-actions{width:100%;justify-content:space-between;gap:10px}.idea-actions>p{font-size:8px;max-width:190px}}
+
+/* Tournament scorecard. Decorative ink is confined to the card margins. */
+@media screen {
+  .bingo-board {
+    container-type:inline-size; border-radius:8px; border-color:#38404a;
+    background:radial-gradient(circle,#64758766 .75px,transparent 1px) 0 0/12px 12px,#191c20;
+  }
+  .board-heading,.bingo-letters,.bingo-grid { background:#191c20 }
+  .board-heading {padding:12px 8px 18px}
+  .board-heading :is(h2,h3) {font-size:clamp(1.45rem,4cqi,2.25rem);font-weight:700}
+  .board-heading .eyebrow {font-size:.66rem}
+  .bingo-letters {color:#f4f6fa;font-size:clamp(1rem,3cqi,1.65rem);font-weight:750;letter-spacing:0}
+  .bingo-grid {counter-reset:square;gap:clamp(3px,.8cqi,8px)}
+  .bingo-board :is(.edit-cell,.play-cell) {border-radius:4px;background:#262a2f;border-color:#424952}
+  .bingo-board .bingo-grid .play-cell, .bingo-board #demo-grid .play-cell {
+    counter-increment:square;display:block;align-self:stretch;text-align:left;
+    font-size:clamp(.73rem,2.2cqi,1.125rem);font-weight:650;line-height:1.3;
+    color:#fafbfe;aspect-ratio:auto;min-height:clamp(96px,16cqi,150px);
+    padding:1.8rem clamp(3px,1.1cqi,12px) .75rem;overflow-wrap:anywhere;
+  }
+  .bingo-grid .play-cell::before {
+    content:counter(square,decimal-leading-zero);position:absolute;top:.42rem;left:clamp(3px,1.1cqi,12px);
+    font-size:.6rem;line-height:1;color:#bdc5d0;font-weight:600;font-variant-numeric:tabular-nums
+  }
+  .bingo-board .edit-cell textarea,.bingo-board #demo-grid .edit-cell textarea {
+    text-align:left;color:#fafbfe;font-weight:600;font-size:clamp(.73rem,1.95cqi,1rem);line-height:1.35
+  }
+  .bingo-board .play-cell.marked {background:#124493;border-color:#3889ed}
+  .bingo-board .play-cell.marked::after {color:white;top:.4rem;right:.35rem}
+  .bingo-board .play-cell.winning {background:#164f9d;border-color:#b8ddff;box-shadow:inset 0 0 0 2px #b8ddff}
+  .bingo-board .edit-cell.selected,.bingo-board .edit-cell.drop-target {background:#203851}
+  .bingo-board .bingo-grid .free-cell {text-align:center;background:#273644;color:#e8f1ff}
+  .bingo-board .free-cell.winning {background:#164f9d}
+  .bingo-board .free-cell svg {display:none}
+  .play-panel {border-radius:6px}
+  .stat-pair strong {font-variant-numeric:tabular-nums;font-weight:650}
+}
