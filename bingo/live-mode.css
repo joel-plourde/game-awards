@@ -4,6 +4,8 @@
 @media screen and (min-width:781px){
   #live-view:not([hidden]){display:block;padding:clamp(24px,4vw,60px) 0 36px}
   #live-tab:not([hidden]){display:inline-flex}
+  body:has(#live-view:not([hidden])) #main-content{max-width:min(98vw,214vh);padding-inline:clamp(12px,2vw,50px)}
+  body:has(#live-view:not([hidden])) .hero{display:none}
   .live-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:22px}
   .live-kicker{color:#96c8ff;letter-spacing:.19em;text-transform:uppercase;font-weight:800;font-size:.74rem;margin:0}
   .live-head h2{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.055em;line-height:1.03;margin:6px 0 0}
@@ -15,8 +17,8 @@
   .live-pick input{accent-color:#71adea}
   .live-pick:has(input:disabled:not(:checked)){opacity:.5}
   .live-boards{--board-count:3;display:grid;grid-template-columns:repeat(var(--board-count),minmax(0,1fr));gap:clamp(8px,1.4vw,22px);justify-content:center}
-  .live-boards[data-count="1"]{--board-count:1;max-width:520px;margin-inline:auto}
-  .live-boards[data-count="2"]{--board-count:2}
+  .live-boards[data-count="1"]{--board-count:1;max-width:min(76vh,920px);margin-inline:auto}
+  .live-boards[data-count="2"]{--board-count:2;max-width:145vh;margin-inline:auto}
   .live-card{min-width:0;padding:clamp(8px,1.15vw,17px);border:1px solid #485468;border-radius:11px;background:#222933;box-shadow:0 14px 34px #0004}
   .live-card-head{margin-bottom:13px;overflow-wrap:anywhere}
   .live-name{font-size:clamp(.92rem,1.6vw,1.42rem);line-height:1.1;margin:0;color:#f2f7fd}
