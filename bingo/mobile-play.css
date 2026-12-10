@@ -28,3 +28,30 @@
 .demo-card-brand .aw-wings,.board-heading>.aw-wings{width:2rem;height:2rem}
 @media(max-width:540px){.aw-wings{width:2rem;height:2rem}.demo-card-brand .aw-wings,.board-heading>.aw-wings{width:1.6rem;height:1.6rem}}
 @media print{.aw-wings{filter:brightness(0)}}
+
+/* Keep the automatic centre readable even in a narrow five-column board. */
+@media screen {
+  .mobile-play .mp-cell.mp-free,
+  .bingo-board .bingo-grid .free-cell {
+    background:#153854;color:#f8fbff;border:2px solid #6abfff;opacity:1;
+  }
+  .mobile-play .mp-free .mp-word,
+  .bingo-board .bingo-grid .free-cell strong,
+  .bingo-board #demo-grid .free-cell strong {
+    text-transform:uppercase;font-weight:750;letter-spacing:.015em;line-height:1.12;
+  }
+  .mp-board-cells .mp-free .mp-word,
+  .bingo-board .bingo-grid .free-cell strong,
+  .bingo-board #demo-grid .free-cell strong {
+    display:block;font-size:clamp(.91rem,3.25cqi,1.42rem);text-align:center;
+  }
+  .mp-list-cells .mp-cell.mp-free .mp-word {font-size:1.12rem}
+  .mobile-play[data-size="2"] .mp-list-cells .mp-free .mp-word {font-size:1.3rem}
+  .mobile-play .mp-board-cells .mp-free {text-align:center;padding:5px 1px}
+  .mp-board-cells .mp-free .mp-word::before {content:'★';display:block;color:#8bceff;font-size:1em;margin-bottom:.22em}
+  .mp-board-cells .mp-free .mp-check {display:none}
+  .mp-list-cells .mp-free .mp-coordinate {color:#b9e4ff}
+  .bingo-board .bingo-grid .free-cell svg {display:block;color:#8bceff;width:1.2rem;height:1.2rem}
+  .bingo-board .bingo-grid .play-cell.free-cell svg {margin:0 auto .25em}
+  .mobile-play .mp-free.line,.bingo-board .bingo-grid .free-cell.winning {box-shadow:inset 0 0 0 2px #c9e8ff}
+}

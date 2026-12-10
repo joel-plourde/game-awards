@@ -35,7 +35,7 @@ export function playSurface(grid){
       if(view==='board' && i%5===0)box.append(el('small','mp-row',String(1+i/5)));
       const free=card.free_space&&i===12,word=free?'Free space':s||'Empty prediction',at=coord(i);
       const b=button('',()=>view==='list'?mark(i):change(()=>selected=i,'[data-cell="'+i+'"]'),'mp-cell',view==='list'?marks.has(i):selected===i);
-      b.dataset.cell=i;b.disabled=free&&view==='list';b.classList.toggle('checked',marks.has(i));b.classList.toggle('line',win.has(i));b.classList.toggle('selected',view==='board'&&i===selected);
+      b.classList.toggle('mp-free',free);b.dataset.cell=i;b.disabled=free&&view==='list';b.classList.toggle('checked',marks.has(i));b.classList.toggle('line',win.has(i));b.classList.toggle('selected',view==='board'&&i===selected);
       b.setAttribute('aria-label',at+': '+word+(marks.has(i)?', marked':''));
       if(view==='list')b.append(el('small','mp-coordinate',at));
       b.append(el('span','mp-word',view==='board'&&labels==='coordinates'&&!free?at:word));
