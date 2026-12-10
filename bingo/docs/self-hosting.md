@@ -73,7 +73,7 @@ This app does not need a publishable/anon key or a sign-up flow in the browser. 
 5. Check that the dashboard still shows your intended project.
 6. Click **Run** and wait for success. The schema, tables, indexes, RLS, and service-role-only API are created together.
 
-Run the initial migration once against a fresh project. Before deploying the current Edge Function, also apply the Bingo Live progress migration in the same migrations folder. The second migration only adds invite-scoped score tracking. It does not create a room or invitation or copy anyone else’s saved cards. If `bingo_private` already exists, check whether setup was already completed; do not drop it to silence the error.
+Run the initial migration once against a fresh project. Before deploying the current Edge Function, also apply [`supabase/migrations/20261210172239_bingo_live_progress.sql`](../supabase/migrations/20261210172239_bingo_live_progress.sql). The second migration only adds invite-scoped score tracking. It does not create a room or invitation or copy anyone else’s saved cards. If `bingo_private` already exists, check whether setup was already completed; do not drop it to silence the error.
 
 ### 2.4 Verify the setup
 
