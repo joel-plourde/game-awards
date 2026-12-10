@@ -1,4 +1,3 @@
-import {playSurface} from './mobile-play.mjs';
 import {CENTRE,IDEAS,blankCard,countFilled,cardErrors,winningLines,shuffledCells,swapCells,parseInvite,safeMarks,randomIdeas,fillWithIdeas} from './core.mjs';
 import {API_URL as ENDPOINT} from './config.js';
 const $=id=>document.getElementById(id);
@@ -85,10 +84,13 @@ function renderGallery(){
 }
 async function refreshCards(showFeedback=false){if(refreshing)return;refreshing=true;$('refresh-cards').disabled=true;try{const data=await api('list');cards=data.cards;renderGallery();if(showFeedback)toast('Collection refreshed.');}catch(e){if(showFeedback)toast(e.message,true);}finally{refreshing=false;$('refresh-cards').disabled=false;}}
 async function openCard(id,start=false){
-  try{const data=await api('get',{id});current=data.card;playing=start;const saved=storage.get(progressKey());marks=safeMarks(saved?.version===current.version?saved.marks:[],current);setView('card-view');$('view-title').textContent=current.title;$('view-player').textContent=`A card by ${current.creator}`;renderPlay();const url=new URL(location.href);url.hash=new URLSearchParams({invite:token,card:current.id});history.replaceState(null,'',url);$('card-view').scrollIntoView({behavior:'smooth',block:'start'});}
+  try{await preparePlay();const data=await api('get',{id});current=data.card;playing=start;const saved=storage.get(progressKey());marks=safeMarks(saved?.version===current.version?saved.marks:[],current);setView('card-view');$('view-title').textContent=current.title;$('view-player').textContent=`A card by ${current.creator}`;renderPlay();const url=new URL(location.href);url.hash=new URLSearchParams({invite:token,card:current.id});history.replaceState(null,'',url);$('card-view').scrollIntoView({behavior:'smooth',block:'start'});}
   catch(e){toast(e.message,true);}
 }
-const surface=playSurface($('play-grid'));
+let surface;
+async function preparePlay(){
+  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=focus-2');surface=playSurface($('play-grid'));}
+}
 function toggleMark(i){const before=winningLines(marks).length;if(marks.has(i))marks.delete(i);else marks.add(i);const ok=storage.set(progressKey(),{version:current.version,marks:[...marks]});if(!ok)toast("Marks could not be saved on this device.",true);renderPlay();if(winningLines(marks).length>before)toast("BINGO! That’s a winning line.");}
 function renderPlay(){
   const lines=winningLines(marks),winning=new Set(lines.flat());$('play-grid').replaceChildren();$('play-grid').classList.toggle('active',playing);
@@ -129,7 +131,7 @@ $('share-card').addEventListener('click',()=>copyText(shareUrl(current.id),'Priv
 $('print-card').addEventListener('click',()=>window.print());
 $('play-toggle').addEventListener('click',()=>{playing=!playing;if(!playing){document.body.classList.remove('focus');$('exit-focus').hidden=true;}renderPlay();});
 $('reset-marks').addEventListener('click',async()=>{if(await confirmDialog('Clear your marks?','This resets your play progress on this device. The saved card stays in your collection.','Reset marks')){marks=safeMarks([],current);storage.set(progressKey(),{version:current.version,marks:[...marks]});renderPlay();toast('Fresh board. Ready for another round.');}});
-$('exit-focus').addEventListener('click',()=>surface.leaveFocus());
+$('exit-focus').addEventListener('click',()=>surface?.leaveFocus());
 $('edit-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','You have another unsaved draft. Opening this card for editing will replace it.','Edit this card'))return;setDraft(current);setView('editor');toast('Editing this shared card. Saving changes resets play progress for this card.');$('card-name').focus();});
 $('duplicate-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','Your unsaved draft will be replaced by a copy of this card.','Make a copy'))return;const copy={...current,title:(current.title+' (copy)').slice(0,60)};delete copy.id;delete copy.version;setDraft(copy,true);saveDraft();setView('editor');$('card-name').focus();toast('Your copy is ready to edit. Save it as a new card.');});
 async function deleteSharedCard(card){
