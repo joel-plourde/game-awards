@@ -139,8 +139,12 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
   #card-last-saved{display:block;color:#aebbc9;font-size:.75rem;margin-top:3px}
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  .mp-preview-tile{animation:mp-preview-sweep 720ms ease-in-out var(--sweep-delay,0ms) both}
-  @keyframes mp-preview-sweep{0%,100%{opacity:1}45%{background:#3d5572;color:#e8f3ff;border-color:#6d97c5}}
+  .mp-preview-tile{--tile-rest-bg:#292f38;--tile-rest-ink:#99afca;animation:mp-preview-sweep 5s ease-in-out var(--sweep-delay,0ms) infinite both}
+  .mp-preview-free{--tile-rest-bg:#344253;--tile-rest-ink:#dcecff}
+  @keyframes mp-preview-sweep{
+    0%,14.4%,100%{background:var(--tile-rest-bg);color:var(--tile-rest-ink);border-color:#414b59}
+    6.48%{background:#3d5572;color:#e8f3ff;border-color:#6d97c5}
+  }
 }
 @media print{.mp-preview-grid,#card-last-saved{display:none!important}}
 @media screen and (max-width:780px){
