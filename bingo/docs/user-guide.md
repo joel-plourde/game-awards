@@ -41,3 +41,9 @@ Saving an edited card creates a new version and starts new play progress for tha
 ## Try the demo
 
 The [public interactive demo](https://joel-plourde.github.io/game-awards/bingo/demo/) starts with the Jojo sample card. You can edit, swap, shuffle, reset, fill, and play. **Restore Jojo sample** returns the demo to its original card. It does not connect to Supabase or change a real private card; demo edits disappear when you reload.
+
+### Play on a phone
+
+Open **The card collection**, then **Start playing** or **Continue playing**. The dot map shows this device’s marks for the current version of each card. The free centre does not count toward the prediction total.
+
+**List** starts as the default on phones. Tap a prediction row to mark or unmark it and use **A− / A+** to adjust the text. Switch to **Board** for the 5×5 pattern. Tile labels default to **Text**; choose **Coordinates** for a compact layout. Tap a tile to read the entire prediction below the board, then choose **Mark square** or **Unmark square**. Both views share progress. The device remembers your view, tile labels and list text size.

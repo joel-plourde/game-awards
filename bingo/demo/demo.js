@@ -1,3 +1,4 @@
+import {playSurface} from '../mobile-play.mjs';
 import {SAMPLE_CARD} from '../sample-card.mjs';
 import {CENTRE,winningLines,safeMarks,swapCells,shuffledCells,fillWithIdeas} from '../core.mjs';
 const $=id=>document.getElementById(id),clone=()=>({...SAMPLE_CARD,cells:[...SAMPLE_CARD.cells]});
@@ -9,7 +10,9 @@ $('demo-confirm-button').addEventListener('click',()=>answer(true));$('demo-canc
 function resetProgress(){marks=safeMarks([],card);}
 function swap(a,b){card.cells=swapCells(card.cells,a,b,true);selected=null;resetProgress();render();say(`Swapped squares ${a+1} and ${b+1}.`);}
 function select(index){if(selected===index){selected=null;render();return;}if(selected!==null){swap(selected,index);return;}selected=index;render();say(`Square ${index+1} selected. Choose a second handle.`);}
+const surface=playSurface($('demo-grid'));
 function render(){
+  if(playing)surface.render(card,marks,i=>{marks.has(i)?marks.delete(i):marks.add(i);render();});else surface.hide();
   $('demo-board-title').textContent=card.title||'Your bingo card';$('demo-board-creator').textContent=`A card by ${card.creator||'you'}`;
   $('edit-tools').hidden=playing;$('play-tools').hidden=!playing;$('demo-title').disabled=playing;$('demo-creator').disabled=playing;
   $('demo-edit').classList.toggle('active',!playing);$('demo-play').classList.toggle('active',playing);
