@@ -69,7 +69,7 @@ function moveDrag(event){if(!drag)return;if(!drag.moved&&Math.hypot(event.client
 function endDrag(){if(!drag)return;const info=drag;if(info.moved){info.handle.dataset.suppressClick='true';setTimeout(()=>delete info.handle.dataset.suppressClick,100);const target=info.target;cancelDrag();if(target!==null&&target!==info.from)swapSquare(info.from,target);}else cancelDrag();}
 function cancelDrag(){for(const cell of $('edit-grid').children)cell.classList.remove('dragging','drop-target');drag=null;}
 function setDraft(value,isDirty=false){draft={...value,cells:[...value.cells]};dirty=isDirty;$('card-name').value=draft.title;$('player-name').value=draft.creator;$('free-space').checked=draft.free_space;$('draft-status').textContent=isDirty?'Restored draft':draft.id?'Editing saved card':'New card';renderEditGrid();updateEditorMeta();renderIdeas();}
-function setView(view){activeView=view;for(const id of ['editor','gallery','card-view'])$(id).hidden=id!==view;$('create-tab').classList.toggle('active',view==='editor');$('gallery-tab').classList.toggle('active',view!=='editor');$('create-tab').toggleAttribute('aria-current',view==='editor');$('gallery-tab').toggleAttribute('aria-current',view!=='editor');if(view==='editor')$('create-tab').setAttribute('aria-current','page');else $('gallery-tab').setAttribute('aria-current','page');if(view==='gallery')renderGallery();if(view!=='card-view'){document.body.classList.remove('focus');$('exit-focus').hidden=true;playing=false;const url=new URL(location.href);url.hash=new URLSearchParams({invite:token});history.replaceState(null,'',url);}}
+function setView(view){activeView=view;for(const id of ['editor','gallery','card-view'])$(id).hidden=id!==view;$('create-tab').classList.toggle('active',view==='editor');$('gallery-tab').classList.toggle('active',view!=='editor');$('create-tab').toggleAttribute('aria-current',view==='editor');$('gallery-tab').toggleAttribute('aria-current',view!=='editor');if(view==='editor')$('create-tab').setAttribute('aria-current','page');else $('gallery-tab').setAttribute('aria-current','page');if(view==='gallery')renderGallery();if(view!=='card-view'){document.body.classList.remove('focus');playing=false;const url=new URL(location.href);url.hash=new URLSearchParams({invite:token});history.replaceState(null,'',url);}}
 function renderIdeas(){$('idea-pool').replaceChildren();for(const idea of randomIdeas(draft,12)){const button=textNode('button',idea,'idea-chip');button.dataset.idea=idea;button.addEventListener('click',()=>{const i=draft.cells.findIndex((t,i)=>!(draft.free_space&&i===CENTRE)&&!t.trim());if(i<0){toast('Your card is full. Edit a square or shuffle your layout.');return;}draft.cells[i]=idea;saveDraft();renderEditGrid();toast('Prediction added.');});$('idea-pool').append(button);}}
 function dotMap(card,progress){const map=textNode('span','','dotmap');map.setAttribute('aria-hidden','true');for(let i=0;i<25;i++)map.append(textNode('i','',card.free_space&&i===CENTRE?'free-dot':progress.has(i)?'hit':''));return map;}
 function renderGallery(){
@@ -89,14 +89,26 @@ async function openCard(id,start=false){
 }
 let surface;
 async function preparePlay(){
-  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=focus-fit-1');surface=playSurface($('play-grid'));}
+  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=card-reveal-1');surface=playSurface($('play-grid'));}
 }
 function toggleMark(i){const before=winningLines(marks).length;if(marks.has(i))marks.delete(i);else marks.add(i);const ok=storage.set(progressKey(),{version:current.version,marks:[...marks]});if(!ok)toast("Marks could not be saved on this device.",true);renderPlay();if(winningLines(marks).length>before)toast("BINGO! That’s a winning line.");}
+function savedTime(value,now=Date.now()){
+  const ms=typeof value==='string'&&value.trim()?Date.parse(value):NaN;
+  if(!Number.isFinite(ms)||ms>now+60000)return null;
+  const seconds=Math.max(0,(now-ms)/1000);
+  const steps=[['year',31536000],['month',2592000],['day',86400],['hour',3600],['minute',60]];
+  const step=steps.find(([,divisor])=>seconds>=divisor);
+  const relative=step?new Intl.RelativeTimeFormat('en',{numeric:'always'}).format(-Math.floor(seconds/step[1]),step[0]):'just now';
+  const date=new Date(ms);
+  return {iso:date.toISOString(),date:date.toLocaleString(),relative};
+}
 function renderPlay(){
   const lines=winningLines(marks),winning=new Set(lines.flat());$('play-grid').replaceChildren();$('play-grid').classList.toggle('active',playing);
   current.cells.forEach((text,i)=>{const button=document.createElement('button');button.className='play-cell';button.disabled=!playing||(current.free_space&&i===CENTRE);button.setAttribute('aria-label',`${current.free_space&&i===CENTRE?'Free space':text}${marks.has(i)?', marked':''}`);button.setAttribute('aria-pressed',String(marks.has(i)));if(marks.has(i))button.classList.add('marked');if(winning.has(i))button.classList.add('winning');if(current.free_space&&i===CENTRE){button.classList.add('free-cell');button.append(icon('star'),textNode('strong','FREE SPACE'));}else button.append(textNode('span',text,'preview-words'));
     button.addEventListener('click',()=>{toggleMark(i);});$('play-grid').append(button);});
-  if(playing)surface.render(current,marks,toggleMark);else surface.showPreview();
+  if(playing)surface.render(current,marks,toggleMark);else surface.showPreview(current);
+  const saved=$('card-last-saved'),time=playing?null:savedTime(current.updated_at);saved.hidden=!time;
+  if(time){saved.dateTime=time.iso;saved.title=time.date;saved.textContent=`Last saved ${time.relative}`;}
   $('play-toggle').replaceChildren(icon(playing?'close':'play'),document.createTextNode(playing?'Leave bingo mode':'Enter bingo mode'));$('play-stats').hidden=!playing;$('marked-count').textContent=marks.size-(current.free_space?1:0);$('line-count').textContent=lines.length;$('bingo-banner').hidden=lines.length===0;
   $('play-eyebrow').textContent=playing?'03 / LET THE SHOW BEGIN':'READY WHEN YOU ARE';$('play-title').textContent=playing?'Make every moment count.':'Your front-row seat.';$('play-description').textContent=playing?'Your picks, marks, and bingo lines.':'Open bingo mode when the show starts.';
 }
@@ -129,9 +141,8 @@ $('card-search').addEventListener('input',renderGallery);$('card-sort').addEvent
 $('invite-button').addEventListener('click',()=>copyText(shareUrl(),'Private room link copied. Share it with your people.'));
 $('share-card').addEventListener('click',()=>copyText(shareUrl(current.id),'Private card link copied.'));
 $('print-card').addEventListener('click',()=>window.print());
-$('play-toggle').addEventListener('click',()=>{playing=!playing;if(!playing){document.body.classList.remove('focus');$('exit-focus').hidden=true;}renderPlay();});
+$('play-toggle').addEventListener('click',()=>{playing=!playing;if(!playing){document.body.classList.remove('focus');}renderPlay();});
 $('reset-marks').addEventListener('click',async()=>{if(await confirmDialog('Clear your marks?','This resets your play progress on this device. The saved card stays in your collection.','Reset marks')){marks=safeMarks([],current);storage.set(progressKey(),{version:current.version,marks:[...marks]});renderPlay();toast('Fresh board. Ready for another round.');}});
-$('exit-focus').addEventListener('click',()=>surface?.leaveFocus());
 $('edit-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','You have another unsaved draft. Opening this card for editing will replace it.','Edit this card'))return;setDraft(current);setView('editor');toast('Editing this shared card. Saving changes resets play progress for this card.');$('card-name').focus();});
 $('duplicate-card').addEventListener('click',async()=>{if(dirty&&!await confirmDialog('Replace your current draft?','Your unsaved draft will be replaced by a copy of this card.','Make a copy'))return;const copy={...current,title:(current.title+' (copy)').slice(0,60)};delete copy.id;delete copy.version;setDraft(copy,true);saveDraft();setView('editor');$('card-name').focus();toast('Your copy is ready to edit. Save it as a new card.');});
 async function deleteSharedCard(card){
@@ -154,7 +165,7 @@ $('delete-edit-card').addEventListener('click',()=>deleteSharedCard({...draft}))
 
 document.querySelector('.brand').addEventListener('click',e=>{if(!token||!roomId)return;e.preventDefault();setView('gallery');});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')){$('exit-focus').click();}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')){surface?.leaveFocus();}});
 function showGate(message,error=false){$('app').hidden=true;$('gate').hidden=false;$('gate-message').textContent=message;$('invite-form').hidden=false;$('invite-error').textContent=error?message:'';$('invite-button').disabled=true;}
 async function boot(code){if(booting)return;booting=true;token=code;$('invite-form').hidden=true;$('gate-message').textContent='Opening your private room…';try{const data=await api('list');roomId=data.room.id;cards=data.cards;$('gate').hidden=true;$('app').hidden=false;$('invite-button').disabled=false;const requested=new URLSearchParams(location.hash.slice(1)).get('card');const stored=storage.get(draftKey());if(stored&&Array.isArray(stored.cells)&&stored.cells.length===25&&stored.cells.every(t=>typeof t==='string')&&typeof stored.title==='string'&&typeof stored.creator==='string'&&typeof stored.free_space==='boolean'){setDraft(stored,true);}else setDraft(blankCard());renderGallery();if(requested&&/^[0-9a-f-]{36}$/i.test(requested)){setView('gallery');await openCard(requested);}else setView('editor');}catch(e){showGate(e.message,true);}finally{booting=false;}}
 $('invite-form').addEventListener('submit',e=>{e.preventDefault();const code=parseInvite($('invite-input').value);if(!code){$('invite-error').textContent='Paste the full invitation link or its 22-character invite code.';return;}const url=new URL(location.href);url.hash=new URLSearchParams({invite:code});history.replaceState(null,'',url);boot(code);});

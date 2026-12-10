@@ -129,3 +129,26 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
     font-size:var(--phone-focus-font);line-height:1.14;
   }
 }
+
+/* The numbered reveal is on-screen only; the original grid remains printable. */
+@media screen{
+  .mp-number-preview>.bingo-letters,.mp-number-preview>.play-grid{display:none}
+  .mp-preview-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .mp-preview-tile{aspect-ratio:1;display:grid;place-items:center;min-width:0;border:1px solid #414b59;border-radius:6px;background:#292f38;color:#99afca;font-size:clamp(.72rem,2.8cqi,1.12rem);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.09em}
+  .mp-preview-free{color:#dcecff;background:#344253;font-size:clamp(.56rem,2.6cqi,.92rem)}
+  #card-last-saved{display:block;color:#aebbc9;font-size:.75rem;margin-top:3px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  .mp-preview-tile{animation:mp-preview-sweep 720ms ease-in-out var(--sweep-delay,0ms) both}
+  @keyframes mp-preview-sweep{0%,100%{opacity:1}45%{background:#3d5572;color:#e8f3ff;border-color:#6d97c5}}
+}
+@media print{.mp-preview-grid,#card-last-saved{display:none!important}}
+@media screen and (max-width:780px){
+  .mp-board-cells .mp-cell{min-height:44px;overflow:hidden}
+  .mp-board-cells .mp-word-window{
+    position:absolute;inset:3px;overflow:hidden;display:flex;flex-direction:column;justify-content:safe center;
+  }
+  .mp-board-cells .mp-cell.checked .mp-word-window{bottom:12px}
+  .mp-word-window .mp-word{flex:none;width:100%}
+  .mp-word-window.mp-overflow{-webkit-mask-image:linear-gradient(#000 0%,#000 calc(100% - .85em),transparent);mask-image:linear-gradient(#000 0%,#000 calc(100% - .85em),transparent)}
+}

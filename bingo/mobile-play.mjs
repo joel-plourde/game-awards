@@ -16,8 +16,11 @@ function remember(){try{localStorage.setItem(key,JSON.stringify({view,textSize:s
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n}
 export function playSurface(grid){
   const root=el('section','mobile-play');grid.before(root);
-  const board=grid.closest('.bingo-board'),preview=el('div','mp-preview-tools');
-  board.querySelector('.bingo-letters').before(preview);
+  const board=grid.closest('.bingo-board'),preview=el('div','mp-preview-grid');
+  grid.before(preview);
+  preview.setAttribute('aria-hidden','true');
+  const measure=()=>{for(const window of root.querySelectorAll('.mp-word-window'))window.classList.toggle('mp-overflow',window.scrollHeight>window.clientHeight+1);};
+  if(typeof ResizeObserver==='function')new ResizeObserver(measure).observe(root);
   const banner=el('aside','mp-hint'),hintIcon=el('span','mp-hint-icon');
   hintIcon.setAttribute('aria-hidden','true');
   const hintTitle=el('strong',''),hintText=el('span','');
@@ -38,7 +41,7 @@ export function playSurface(grid){
     function changeSize(next,focusClass){
       if(compact)mobileFocusSize=next;else size=next;
       remember();refresh();
-      (preview.hidden?root:preview).querySelector('.mp-'+focusClass)?.focus({preventScroll:true});
+      root.querySelector('.mp-'+focusClass)?.focus({preventScroll:true});
     }
     for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){
       const btn=el('button','mp-'+c,t);btn.type='button';btn.disabled=!validSize(shown+d);
@@ -51,13 +54,21 @@ export function playSurface(grid){
     reset.onclick=()=>changeSize(compact?-1:defaultSize,'reset-size');bar.append(reset);
     return bar
   }
-  function showPreview(){hide();hint(false);preview.hidden=false;preview.replaceChildren(sizeControls(showPreview))}
+  function showPreview(card){
+    hide();hint(false);preview.hidden=false;board.classList.add('mp-number-preview');
+    preview.replaceChildren(...Array.from({length:25},(_,i)=>{
+      const free=card.free_space&&i===12;
+      const tile=el('span','mp-preview-tile'+(free?' mp-preview-free':''),free?'FREE':coord(i));
+      tile.style.setProperty('--sweep-delay',i*42+'ms');
+      return tile;
+    }));
+  }
   let model;
   const popup=el('dialog','prediction-popup');popup.setAttribute('aria-labelledby','prediction-title');document.body.append(popup);
   popup.addEventListener('click',e=>{if(e.target===popup)popup.close()});
   popup.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
   function render(card,marks,onMark){
-    preview.hidden=true;model=[card,marks,onMark];if(grid.id==='play-grid'){document.body.classList.toggle('focus',view==='board');document.getElementById('exit-focus').hidden=view!=='board'}
+    preview.hidden=true;board.classList.remove('mp-number-preview');model=[card,marks,onMark];if(grid.id==='play-grid')document.body.classList.toggle('focus',view==='board');
     const compact=phone&&view==='board';
     root.hidden=false;root.replaceChildren();root.dataset.size=compact?mobileFocusSize:size;
     grid.closest('.bingo-board').classList.add('use-play-surface');
@@ -93,12 +104,14 @@ export function playSurface(grid){
       b.dataset.cell=i;b.classList.toggle('checked',marks.has(i));b.classList.toggle('line',win.has(i));
       b.setAttribute('aria-label',at+': '+word+(marks.has(i)?', marked':''));
       if(view==='list')b.append(el('small','mp-coordinate',at));
-      b.append(el('span','mp-word',word));
+      const text=el('span','mp-word',word);
+      if(compact){const viewport=el('span','mp-word-window');viewport.append(text);b.append(viewport);}else b.append(text);
       if(marks.has(i)||view==='list')b.append(el('span','mp-check',marks.has(i)?'✓':''));
       box.append(b)
     });root.append(box);
+    if(compact)requestAnimationFrame(measure);
 
   }
-  function hide(){banner.hidden=true;preview.hidden=true;root.hidden=true;grid.closest('.bingo-board').classList.remove('use-play-surface')}
-  hide();return {render,hide,showPreview,leaveFocus(){view='list';remember();render(...model);root.querySelector('.mp-list')?.focus()}}
+  function hide(){banner.hidden=true;preview.hidden=true;board.classList.remove('mp-number-preview');root.hidden=true;grid.closest('.bingo-board').classList.remove('use-play-surface')}
+  hide();return {render,hide,showPreview,leaveFocus(){if(!model||root.hidden||view!=='board')return;view='list';remember();render(...model);root.querySelector('.mp-list')?.focus()}}
 }
