@@ -92,3 +92,18 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
   .mp-board-cells>.mp-row,.mp-board-cells>:first-child:empty{display:none}
   .mp-board-cells .mp-cell{min-height:44px;aspect-ratio:1}
 }
+
+/* Keep desktop Focus predictions readable in full, with useful A− / A+ steps. */
+@media screen and (min-width:781px){
+  .mobile-play{--desktop-focus-font:.85rem}
+  .mobile-play[data-size="-4"]{--desktop-focus-font:.60rem}
+  .mobile-play[data-size="-3"]{--desktop-focus-font:.65rem}
+  .mobile-play[data-size="-2"]{--desktop-focus-font:.70rem}
+  .mobile-play[data-size="-1"]{--desktop-focus-font:.75rem}
+  .mobile-play[data-size="0"]{--desktop-focus-font:.80rem}
+  .mobile-play[data-size="2"]{--desktop-focus-font:.95rem}
+  .bingo-board[data-text-step] .mp-board-cells .mp-cell .mp-word{
+    display:block;overflow:visible;-webkit-line-clamp:unset;
+    font-size:var(--desktop-focus-font);line-height:1.23;
+  }
+}
