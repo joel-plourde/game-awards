@@ -56,7 +56,14 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 }
 
 @media screen {
-.mp-hint{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2em .6em;background:#182c3f;border-left:3px solid #499ef1;border-radius:4px;padding:9px 12px;margin:0 0 12px;color:#d3e4f6;font-size:.83rem;line-height:1.4}.mp-hint strong{color:#a8d6ff}.mp-preview-tools{background:#191c20}.mp-preview-tools .mp-options button{color:#fff;border:1px solid #45515d;background:#272c33;border-radius:5px;min-height:44px;min-width:44px}
+.mp-hint{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:10px;align-items:center;background:#152e4c;border:1px solid #3778b3;border-inline-start:4px solid #4ea9ff;border-radius:8px;padding:10px 12px;margin:0 0 14px;color:#d9ecff;font-size:.84rem;line-height:1.4}
+.mp-hint-icon{display:grid;place-items:center;width:2rem;height:2rem;border-radius:6px;border:1px solid #3a7fbf;background:#214a73;color:#a9d6ff;font-size:1.22rem}
+.mp-hint-copy{display:grid;gap:2px}
+.mp-hint strong{color:#9dd3ff;font-weight:750}
+.mp-preview-tools{background:#191c20}
+.mp-options button,.mp-preview-tools .mp-options button{color:#ecf5ff;border:1px solid #596b80;background:#272f3a;border-radius:5px;min-height:44px;min-width:44px}
+.mp-options button:disabled{cursor:default}
+.mp-options .mp-reset-size{padding-inline:.5rem;font-size:.75rem}
 .bingo-board[data-text-step="-4"]{--preview-size:clamp(.53rem,1.60cqi,0.72rem)}
 .mobile-play[data-size="-4"] .mp-list-cells .mp-word{font-size:.625rem}
 .bingo-board[data-text-step="-3"]{--preview-size:clamp(.56rem,1.92cqi,0.82rem)}
@@ -73,4 +80,4 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 .mobile-play[data-size="2"] .mp-list-cells .mp-word{font-size:1.22rem}
 .bingo-board[data-text-step] .mp-board-cells .mp-cell .mp-word,#playing-board[data-text-step] #play-grid .preview-words,#playing-board[data-text-step] #play-grid .free-cell strong{font-size:var(--preview-size)}
 }
-@media print{.mp-preview-tools{display:none!important}}
+@media print{.mp-preview-tools,.mp-hint{display:none!important}}

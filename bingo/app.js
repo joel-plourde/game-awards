@@ -89,7 +89,7 @@ async function openCard(id,start=false){
 }
 let surface;
 async function preparePlay(){
-  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=size-4');surface=playSurface($('play-grid'));}
+  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=play-guide-1');surface=playSurface($('play-grid'));}
 }
 function toggleMark(i){const before=winningLines(marks).length;if(marks.has(i))marks.delete(i);else marks.add(i);const ok=storage.set(progressKey(),{version:current.version,marks:[...marks]});if(!ok)toast("Marks could not be saved on this device.",true);renderPlay();if(winningLines(marks).length>before)toast("BINGO! That’s a winning line.");}
 function renderPlay(){
@@ -98,7 +98,7 @@ function renderPlay(){
     button.addEventListener('click',()=>{toggleMark(i);});$('play-grid').append(button);});
   if(playing)surface.render(current,marks,toggleMark);else surface.showPreview();
   $('play-toggle').replaceChildren(icon(playing?'close':'play'),document.createTextNode(playing?'Leave bingo mode':'Enter bingo mode'));$('play-stats').hidden=!playing;$('marked-count').textContent=marks.size-(current.free_space?1:0);$('line-count').textContent=lines.length;$('bingo-banner').hidden=lines.length===0;
-  $('play-eyebrow').textContent=playing?'03 / LET THE SHOW BEGIN':'READY WHEN YOU ARE';$('play-title').textContent=playing?'Make every moment count.':'Your front-row seat.';$('play-description').textContent=playing?'Tap a prediction to read it, then mark it when it happens.':'Open bingo mode when the show starts. Tap a square as each prediction comes true.';
+  $('play-eyebrow').textContent=playing?'03 / LET THE SHOW BEGIN':'READY WHEN YOU ARE';$('play-title').textContent=playing?'Make every moment count.':'Your front-row seat.';$('play-description').textContent=playing?'Your picks, marks, and bingo lines.':'Open bingo mode when the show starts.';
 }
 async function freshCard(){if(dirty&&!await confirmDialog('Start a fresh card?','Your current draft will be cleared. Save it to the collection first if you want to keep it.','Start fresh'))return;storage.remove(draftKey());setDraft(blankCard());setView('editor');}
 async function saveCard(){
