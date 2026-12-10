@@ -21,3 +21,10 @@
 @media print{.mobile-play{display:none!important}}
 @media screen{.mp-board-cells{grid-template-columns:.75rem repeat(5,minmax(0,1fr))}.mp-row{align-self:center;color:#a6b6c9;font-size:.7rem}.use-play-surface .board-heading{background:radial-gradient(circle,#7394b24a .8px,transparent 1px) right 6px top 4px/9px 9px; background-color:#191c20}.use-play-surface .board-heading>div{background:#191c20;padding-right:12px}}
 .mp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.mp-head .mp-count{margin:0}.mp-head .mp-focus{font-size:.8rem;padding:6px 10px}body.focus .mp-focus{display:none}
+
+/* The shared white awards mark remains visible on the card in Focus mode. */
+.aw-wings{display:block;width:2.5rem;height:2.5rem;flex:none;object-fit:contain}
+.demo-brand,.demo-card-brand{display:inline-flex;align-items:center;gap:.65rem}
+.demo-card-brand .aw-wings,.board-heading>.aw-wings{width:2rem;height:2rem}
+@media(max-width:540px){.aw-wings{width:2rem;height:2rem}.demo-card-brand .aw-wings,.board-heading>.aw-wings{width:1.6rem;height:1.6rem}}
+@media print{.aw-wings{filter:brightness(0)}}
