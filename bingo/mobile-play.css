@@ -81,3 +81,14 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 .bingo-board[data-text-step] .mp-board-cells .mp-cell .mp-word,#playing-board[data-text-step] #play-grid .preview-words,#playing-board[data-text-step] #play-grid .free-cell strong{font-size:var(--preview-size)}
 }
 @media print{.mp-preview-tools,.mp-hint{display:none!important}}
+
+/* Give the five Focus columns the full board width on phones. */
+@media screen and (max-width:780px){
+  body.focus #main-content{padding-inline:5px}
+  body.focus #playing-board.use-play-surface,
+  .demo-layout .bingo-board:has(.mp-board-cells){padding-inline:5px}
+  .mobile-play:has(>.mp-board-cells){padding-inline:2px}
+  .mp-board-cells{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .mp-board-cells>.mp-row,.mp-board-cells>:first-child:empty{display:none}
+  .mp-board-cells .mp-cell{min-height:44px;aspect-ratio:1}
+}
