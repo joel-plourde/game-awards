@@ -47,3 +47,10 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 .prediction-face{background:#202831;border:1px solid #587088;border-radius:12px;padding:24px;max-height:80dvh;overflow:auto;box-shadow:0 18px 64px #0008;color:#f5f7fb}
 .prediction-brand{display:flex;align-items:center;gap:10px;color:#9bcaff;font-weight:700;font-size:.68rem;letter-spacing:.14em}.prediction-meta{margin:24px 0 8px;color:#bccadb;overflow-wrap:anywhere}.prediction-face h2{font-size:clamp(1.3rem,5vw,2rem);line-height:1.22;overflow-wrap:anywhere;margin:0 0 24px}.prediction-face .button{min-height:44px;margin:4px 8px 0 0}
 @media(prefers-reduced-motion:no-preference){.prediction-popup[open] .prediction-face{animation:award-reveal .34s ease-out both}@keyframes award-reveal{from{opacity:0;transform:perspective(800px) rotateY(-42deg) translateY(10px)}to{opacity:1;transform:none}}}
+
+@media screen{
+.mobile-play[data-size="-1"] .mp-list-cells .mp-word{font-size:.8125rem}
+.mobile-play[data-size="-1"] .mp-board-cells .mp-word{font-size:clamp(.625rem,2.25cqi,.8rem)}
+.mobile-play[data-size="0"] .mp-board-cells .mp-word{font-size:clamp(.6875rem,2.55cqi,.9rem)}
+.mobile-play[data-size="2"] .mp-board-cells .mp-word{font-size:clamp(.875rem,3.5cqi,1.22rem)}
+}

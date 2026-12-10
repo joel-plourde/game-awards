@@ -3,8 +3,11 @@ const coord=i=>'BINGO'[i%5]+(1+Math.floor(i/5));
 const key='awards-night:display:v1';
 let prefs={};try{prefs=JSON.parse(localStorage.getItem(key))||{}}catch{}
 let view=['list','board'].includes(prefs.view)?prefs.view:matchMedia('(max-width:780px)').matches?'list':'board';
-let size=[0,1,2].includes(prefs.size)?prefs.size:1;
-function remember(){try{localStorage.setItem(key,JSON.stringify({view,size}))}catch{}}
+const phone=matchMedia('(max-width:780px)').matches;
+// Earlier versions also saved size 1 when only the view was changed.
+let size=[-1,0,1,2].includes(prefs.textSize)?prefs.textSize:
+  [0,2].includes(prefs.size)?prefs.size:phone?0:1;
+function remember(){try{localStorage.setItem(key,JSON.stringify({view,textSize:size}))}catch{}}
 function el(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n}
 export function playSurface(grid){
   const root=el('section','mobile-play');grid.before(root);
@@ -26,8 +29,8 @@ export function playSurface(grid){
     for(const v of ['list','board'])modes.append(button(v==='list'?'List':'Focus',()=>change(()=>view=v,'.mp-'+v),'mp-'+v,view===v));
     root.append(modes);
     const options=el('div','mp-options');options.append(el('span','','Text size'));
-    for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){const b=button(t,()=>change(()=>size+=d,'.mp-'+(size+d===0?'more':size+d===2?'less':c)),'mp-'+c);b.disabled=size+d<0||size+d>2;b.setAttribute('aria-label',d<0?'Decrease text size':'Increase text size');options.append(b)}
-    if(view==='list')root.append(options);
+    for(const [d,t,c] of [[-1,'A−','less'],[1,'A+','more']]){const b=button(t,()=>change(()=>size+=d,'.mp-'+(size+d===-1?'more':size+d===2?'less':c)),'mp-'+c);b.disabled=size+d< -1||size+d>2;b.setAttribute('aria-label',d<0?'Decrease text size':'Increase text size');options.append(b)}
+    root.append(options);
     const box=el('div','mp-'+view+'-cells');
     if(view==='board'){box.append(el('span',''));for(const letter of 'BINGO')box.append(el('b','mp-letter',letter))}
     function inspect(i){

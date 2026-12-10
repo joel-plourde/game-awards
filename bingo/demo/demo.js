@@ -1,4 +1,4 @@
-import {playSurface} from '../mobile-play.mjs';
+import {playSurface} from '../mobile-play.mjs?v=size-3';
 import {SAMPLE_CARD} from '../sample-card.mjs';
 import {CENTRE,winningLines,safeMarks,swapCells,shuffledCells,fillWithIdeas} from '../core.mjs';
 const $=id=>document.getElementById(id),clone=()=>({...SAMPLE_CARD,cells:[...SAMPLE_CARD.cells]});

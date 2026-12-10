@@ -89,7 +89,7 @@ async function openCard(id,start=false){
 }
 let surface;
 async function preparePlay(){
-  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=focus-2');surface=playSurface($('play-grid'));}
+  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=size-3');surface=playSurface($('play-grid'));}
 }
 function toggleMark(i){const before=winningLines(marks).length;if(marks.has(i))marks.delete(i);else marks.add(i);const ok=storage.set(progressKey(),{version:current.version,marks:[...marks]});if(!ok)toast("Marks could not be saved on this device.",true);renderPlay();if(winningLines(marks).length>before)toast("BINGO! That’s a winning line.");}
 function renderPlay(){
