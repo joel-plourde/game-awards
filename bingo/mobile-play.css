@@ -56,10 +56,10 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
 }
 
 @media screen {
-.mp-hint{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:10px;align-items:center;background:#152e4c;border:1px solid #3778b3;border-inline-start:4px solid #4ea9ff;border-radius:8px;padding:10px 12px;margin:0 0 14px;color:#d9ecff;font-size:.84rem;line-height:1.4}
-.mp-hint-icon{display:grid;place-items:center;width:2rem;height:2rem;border-radius:6px;border:1px solid #3a7fbf;background:#214a73;color:#a9d6ff;font-size:1.22rem}
+.mp-hint{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;background:rgba(135,161,196,.047);border:1px solid rgba(153,177,207,.16);border-inline-start-color:rgba(139,176,218,.42);border-radius:7px;padding:9px 12px;margin:0 0 14px;color:#bdc6d2;font-size:.84rem;line-height:1.4}
+.mp-hint-icon{display:block;width:20px;height:20px;margin-top:1px;color:#95bff2}.mp-hint-icon svg{display:block;width:100%;height:100%}
 .mp-hint-copy{display:grid;gap:2px}
-.mp-hint strong{color:#9dd3ff;font-weight:750}
+.mp-hint strong{color:#e2e7ef;font-weight:725}
 .mp-preview-tools{background:#191c20}
 .mp-options button,.mp-preview-tools .mp-options button{color:#ecf5ff;border:1px solid #596b80;background:#272f3a;border-radius:5px;min-height:44px;min-width:44px}
 .mp-options button:disabled{cursor:default}

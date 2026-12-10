@@ -17,12 +17,15 @@ export function playSurface(grid){
   const root=el('section','mobile-play');grid.before(root);
   const board=grid.closest('.bingo-board'),preview=el('div','mp-preview-tools');
   board.querySelector('.bingo-letters').before(preview);
-  const banner=el('aside','mp-hint'),hintIcon=el('span','mp-hint-icon','ⓘ');
+  const banner=el('aside','mp-hint'),hintIcon=el('span','mp-hint-icon');
   hintIcon.setAttribute('aria-hidden','true');
   const hintTitle=el('strong',''),hintText=el('span','');
   const hintCopy=el('div','mp-hint-copy');hintCopy.append(hintTitle,hintText);
   banner.append(hintIcon,hintCopy);board.prepend(banner);
   function hint(active){
+    const glyph=active?'M10.5 3h3M12 1.5v3M3 9V5a2 2 0 0 1 2-2h2m-4 12v4a2 2 0 0 0 2 2h4m6 0h4a2 2 0 0 0 2-2v-4M21 9V5a2 2 0 0 0-2-2h-2M8 12l3 3 5-5':'M3 4h17v16H3zM3 9h17M3 14h17M8.5 4v16M14.5 4v16M16 6.5l1 1 1.5-1.5';
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.45');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');path.setAttribute('d',glyph);svg.append(path);hintIcon.replaceChildren(svg);
     hintTitle.textContent=active?'Tap a prediction':'Get ready to play';
     hintText.textContent=active?'Read the full prediction, then choose Mark square when it happens.':'Enter Bingo mode to tap a square, read the full prediction, and mark it when it happens.';
     banner.hidden=false;
