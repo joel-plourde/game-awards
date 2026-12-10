@@ -14,7 +14,7 @@ Make an independent copy for your friends: your GitHub Pages site, your Supabase
 | `demo/` | The same static host | Public sample; works without any database or invitation |
 | `supabase/functions/awards-bingo/` | Your Supabase Edge Functions | Validates invitations and handles card operations |
 | `bingo_private` schema | Your Supabase Postgres database | Rooms, invitation hashes, cards, and rate counters |
-| Browser local storage | Each player’s browser | Unsaved drafts and play marks; not cross-device synchronization |
+| Browser local storage | Each player’s browser | Unsaved drafts, display settings and Live board choices |
 
 The HTML and repository are public. The saved collection is protected by server-side invitation validation. Everyone holding a room invitation can create, view, edit and delete that room’s cards. It is a group pass, not an individual account.
 
@@ -73,7 +73,7 @@ This app does not need a publishable/anon key or a sign-up flow in the browser. 
 5. Check that the dashboard still shows your intended project.
 6. Click **Run** and wait for success. The schema, tables, indexes, RLS, and service-role-only API are created together.
 
-Run the migration once against a fresh project. It does not create a room or invitation or copy anyone else’s saved cards. If `bingo_private` already exists, check whether setup was already completed; do not drop it to silence the error.
+Run the initial migration once against a fresh project. Before deploying the current Edge Function, also apply the Bingo Live progress migration in the same migrations folder. The second migration only adds invite-scoped score tracking. It does not create a room or invitation or copy anyone else’s saved cards. If `bingo_private` already exists, check whether setup was already completed; do not drop it to silence the error.
 
 ### 2.4 Verify the setup
 
@@ -220,7 +220,7 @@ Before sharing the invitation:
 3. Open the card in another browser with the same invitation and confirm the shared card is visible.
 4. Edit a square, save, and check that it updates.
 5. Enter bingo mode and mark a row. Winning squares should turn blue.
-6. Refresh and re-enter bingo mode to check marks persist on that browser.
+6. Refresh and re-enter bingo mode to check the shared marks persist. In a second browser with the same invitation, open desktop Live mode and verify the scores also update there within a poll interval.
 7. Try an invalid invitation; it must not show the collection.
 
 `npm test` checks pool size and uniqueness, card filling, conflicting winner avoidance, rearranging, bingo detection, and secure invitation generation. `npm run check` checks JavaScript syntax.
@@ -233,7 +233,7 @@ In edit mode, type directly in squares, move them with their handles, or fill em
 
 ![Editing Jojo’s predictions, with reset and delete controls](images/edit-mode.jpg)
 
-In play mode, tap squares when the predictions happen. Rows, columns, and diagonals count. **Reset marks** clears play progress without changing the card. Marks belong to the current browser; two players can play the same saved card independently.
+In play mode, tap squares when the predictions happen. Rows, columns, and diagonals count. **Reset marks** clears shared progress for that card after confirmation without changing its predictions. If players need independent progress, duplicate the card so each player has their own version to mark. The desktop **Live mode** shows up to three scoreboards without predictions and polls every five seconds only while visible. Marks made by earlier device-only versions are not uploaded automatically.
 
 ![Jojo’s card in bingo mode with a completed line](images/play-mode.jpg)
 
@@ -289,7 +289,7 @@ Back up both rooms and cards from your own Supabase database before manual maint
 | 401 before your handler runs | Deploy with the documented invitation-auth configuration; confirm JWT verification is off for `awards-bingo`. |
 | 500 from the function | Ensure the SQL migration is applied, the RPC is callable by `service_role`, and the function is deployed in the matching project. Check Supabase logs. |
 | The collection is empty | A different invite may refer to a different room. The public demo never shows your private collection. |
-| Play marks are missing on a different phone/browser | Expected: marks are per browser/device. Private cards, unlike marks, are stored in Supabase. |
+| Play marks are missing on a different phone/browser | Reload both clients and confirm they use the same room and card. Older device-only marks were not uploaded. Check the visible sync status before retrying a mark. |
 | Marks reset after saving an edit | Expected: edited cards have a new version. |
 | A stale edit is rejected | Open the latest card from the collection. Copy any wanted draft text before replacing it. |
 | The page still shows older controls after a deployment | Wait for Pages to finish, then reload or hard-refresh. |

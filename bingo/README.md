@@ -4,14 +4,14 @@
 
 ![Jojo’s sample card in edit mode](docs/images/edit-mode.jpg)
 
-Create named 5 × 5 cards, drag or select two squares to swap them, browse your private group’s collection, and tap predictions during the show. Fill empty squares from 200 curated 2026 ideas. Reset predictions in the editor, reset marks in play mode, or delete saved cards after confirmation.
+Create named 5 × 5 cards, drag or select two squares to swap them, browse your private group’s collection, and tap predictions during the show. Fill empty squares from 200 curated 2026 ideas. Reset predictions in the editor, reset marks in play mode, or delete saved cards after confirmation. Marks are shared for each card in the private room. Desktop **Live mode** shows up to three result-only boards side by side and refreshes every five seconds.
 
 All app files live in this folder, including Supabase setup, scripts, tests, docs, screenshots, and the public demo. The live shared app requires a private invitation. The demo runs without Supabase.
 
 ## Self-host
 
 1. Fork the repository and create your own Supabase project.
-2. Apply this app’s SQL migration and configure your project endpoint and host origin.
+2. Apply this app’s SQL migrations and configure your project endpoint and host origin.
 3. Deploy its Edge Function.
 4. Run `node scripts/create-room.mjs --site https://YOUR_USERNAME.github.io/YOUR_REPO/bingo/ --sample` from this folder, then run the generated SQL in your project.
 5. Enable GitHub Pages from `main` and `/ (root)` and open your generated private invitation.
