@@ -32,8 +32,8 @@ async function api(action,payload={}){
   try{
     const response=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action,payload}),signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
     let data;try{data=await response.json();}catch{throw Error('The room is temporarily unavailable. Please try again.');}
-    if(!response.ok||data.error){const messages={invalid_invitation:'This invitation is invalid or has expired. Ask your host for a new link.',rate_limited:'A lot of activity in the room! Wait a minute and try again.',conflict:'This card was changed by someone else. Your draft is safe. Open the latest card from the collection before editing it again.',not_found:'This card has been removed from the collection.',room_full:'This room has reached its 250-card limit.',invalid_input:'Check the card details and fill every prediction square.'};const error=Error(messages[data.error]||'Could not connect to the room. Please try again.');error.code=data.error;throw error;}
-    $('connection-state').classList.remove('error');return data;
+    if(!response.ok||data.error){const messages={season_locked:'Live mode is locked for this season.',archived:'This card is final. Open the results tab to see it.',invalid_invitation:'This invitation is invalid or has expired. Ask your host for a new link.',rate_limited:'A lot of activity in the room! Wait a minute and try again.',conflict:'This card was changed by someone else. Your draft is safe. Open the latest card from the collection before editing it again.',not_found:'This card has been removed from the collection.',room_full:'This room has reached its 250-card limit.',invalid_input:'Check the card details and fill every prediction square.'};const error=Error(messages[data.error]||'Could not connect to the room. Please try again.');error.code=data.error;throw error;}
+    if(data.season){season=data.season;seasonUI();} $('connection-state').classList.remove('error');return data;
   }catch(error){$('connection-state').classList.add('error');if(error.name==='AbortError')throw Error('The room took too long to respond. Your draft is still here. Try again.');if(error instanceof TypeError)throw Error('Could not reach the room. Check your connection and try again.');throw error;}
   finally{clearTimeout(timeout);}
 }
@@ -73,15 +73,44 @@ function moveDrag(event){if(!drag)return;if(!drag.moved&&Math.hypot(event.client
 function endDrag(){if(!drag)return;const info=drag;if(info.moved){info.handle.dataset.suppressClick='true';setTimeout(()=>delete info.handle.dataset.suppressClick,100);const target=info.target;cancelDrag();if(target!==null&&target!==info.from)swapSquare(info.from,target);}else cancelDrag();}
 function cancelDrag(){for(const cell of $('edit-grid').children)cell.classList.remove('dragging','drop-target');drag=null;}
 function setDraft(value,isDirty=false){draft={...value,cells:[...value.cells]};dirty=isDirty;$('card-name').value=draft.title;$('player-name').value=draft.creator;$('free-space').checked=draft.free_space;$('draft-status').textContent=isDirty?'Restored draft':draft.id?'Editing saved card':'New card';renderEditGrid();updateEditorMeta();renderIdeas();}
+
+let season={year:2026,locked:false,years:[]},archiveRequest=0;
+function unlockAt(){return season.starts_at?Date.parse(season.starts_at)-86400000:NaN}
+function seasonUI(){
+  const t=unlockAt(),wait=Number.isFinite(t)?Math.max(0,Math.ceil((t-Date.now())/60000)):null;
+  const b=$('live-tab');b.hidden=false;b.textContent=(season.locked?'🔒 ':'◉ ')+'Live mode'+(season.locked&&wait!==null?' · '+Math.floor(wait/1440)+'d '+Math.floor(wait%1440/60)+'h':'');
+  $('season-clock').textContent=season.locked?(wait===null?'Opening time pending the official '+season.year+' date.':'Unlocks in '+Math.floor(wait/1440)+'d '+Math.floor(wait%1440/60)+'h '+wait%60+'m'):'Live mode is open.';
+  $('season-heading').textContent=season.year+' Game Awards';
+  $('season-lock').hidden=!season.locked;$('finalize-year').hidden=season.locked;
+  $('live-status').hidden=season.locked;$('live-boards').hidden=season.locked;
+  $('archive-tab').hidden=!season.years.length;$('archive-tab').textContent=(season.years[0]||2026)+' results';
+}
+async function showResults(year=season.years[0]){
+  const serial=++archiveRequest, box=$('archive-content');box.textContent='Loading final scores…';
+  try{const data=await api('archive',{year});if(serial!==archiveRequest)return;
+    box.replaceChildren();if(!data.cards.length)box.textContent='No cards were saved for this season.';
+    for(const c of data.cards){const m=safeMarks(c.marks,c),lines=winningLines(m);
+      const details=document.createElement('details'),sum=document.createElement('summary');details.className='panel archive-card';
+      sum.append(textNode('strong',c.title),textNode('span','By '+c.creator+' · '+(m.size-Number(c.free_space))+'/'+(25-Number(c.free_space))+' marked · '+lines.length+' bingo '+(lines.length===1?'line':'lines')));
+      const list=document.createElement('ol');c.cells.forEach((s,i)=>list.append(textNode('li',(m.has(i)?'✓ ':'○ ')+(c.free_space&&i===12?'Free space':s))));
+      details.append(sum,list);box.append(details)}
+  }catch(e){if(serial===archiveRequest)box.textContent=e.message}
+}
+function selectArchive(){const picker=$('archive-year');picker.replaceChildren(...season.years.map(y=>new Option(String(y),String(y))));picker.hidden=season.years.length<2;showResults()}
+$('archive-tab').onclick=()=>setView('archive-view');$('archive-year').onchange=e=>showResults(Number(e.target.value));
+$('finalize-year').onclick=async()=>{const year=season.year;if(!await confirmDialog('Finalize '+year+'?','Save the final predictions, marks and bingo lines for every card in this room. These results cannot be edited.','Finalize year',true))return;
+try{await api('finalize',{year});const data=await api('list');cards=data.cards;setView('archive-view');toast(year+' results saved.')}catch(e){toast(e.message,true)}};
+setInterval(async()=>{if(!roomId||document.hidden||!season.locked)return;seasonUI();if(activeView==='live-view'){try{const was=season.locked;await api('list');if(was&&!season.locked&&activeView==='live-view')setView('live-view')}catch{}}},60000);
+
 function setView(view){
-  if(view==='live-view'&&!liveMedia.matches)view='gallery';
+  
   if(activeView==='live-view'&&view!=='live-view')live.close();
   activeView=view;
-  for(const id of ['editor','gallery','card-view','live-view'])$(id).hidden=id!==view;
-  for(const [id,active] of [['create-tab',view==='editor'],['gallery-tab',view==='gallery'||view==='card-view'],['live-tab',view==='live-view']]){
+  for(const id of ['editor','gallery','card-view','live-view','archive-view'])$(id).hidden=id!==view;
+  for(const [id,active] of [['create-tab',view==='editor'],['gallery-tab',view==='gallery'||view==='card-view'],['live-tab',view==='live-view'],['archive-tab',view==='archive-view']]){
     $(id).classList.toggle('active',active);if(active)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
   }
-  if(view==='gallery')renderGallery();if(view==='live-view')live.open();
+  if(view==='gallery')renderGallery();if(view==='archive-view')selectArchive();if(view==='live-view'){seasonUI();if(!season.locked)live.open();else live.close();}
   if(view!=='card-view'){
     document.body.classList.remove('focus');playing=false;
     const url=new URL(location.href);url.hash=new URLSearchParams({invite:token});history.replaceState(null,'',url);
@@ -108,7 +137,7 @@ async function openCard(id,start=false){
 }
 let surface;
 async function preparePlay(){
-  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=card-reveal-1');surface=playSurface($('play-grid'));}
+  if(!surface){const {playSurface}=await import('./mobile-play.mjs?v=seasons-1');surface=playSurface($('play-grid'));}
 }
 function scoreMarks(data,card){
   if(!Array.isArray(data.progress))throw Error('Missing shared progress');
@@ -207,7 +236,7 @@ $('reset-card').addEventListener('click',async()=>{
   if(!await confirmDialog('Reset all predictions?',description,'Reset predictions'))return;
   draft.cells=Array(25).fill('');saveDraft();renderEditGrid();renderIdeas();toast('Predictions cleared. Your card details are kept.');
 });
-function updateLiveTab(){$('live-tab').hidden=!liveMedia.matches;if(!liveMedia.matches&&activeView==='live-view')setView('gallery');}
+function updateLiveTab(){seasonUI();}
 liveMedia.addEventListener('change',updateLiveTab);updateLiveTab();
 $('live-tab').addEventListener('click',()=>setView('live-view'));
 $('create-tab').addEventListener('click',()=>setView('editor'));$('gallery-tab').addEventListener('click',()=>{setView('gallery');refreshCards();});$('back-collection').addEventListener('click',()=>{setView('gallery');refreshCards();});
@@ -242,7 +271,7 @@ document.querySelector('.brand').addEventListener('click',e=>{if(!token||!roomId
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focus')){surface?.leaveFocus();}});
 function showGate(message,error=false){$('app').hidden=true;$('gate').hidden=false;$('gate-message').textContent=message;$('invite-form').hidden=false;$('invite-error').textContent=error?message:'';$('invite-button').disabled=true;}
-async function boot(code){if(booting)return;booting=true;token=code;$('invite-form').hidden=true;$('gate-message').textContent='Opening your private room…';try{const data=await api('list');roomId=data.room.id;cards=data.cards;$('gate').hidden=true;$('app').hidden=false;$('invite-button').disabled=false;const requested=new URLSearchParams(location.hash.slice(1)).get('card');const stored=storage.get(draftKey());if(stored&&Array.isArray(stored.cells)&&stored.cells.length===25&&stored.cells.every(t=>typeof t==='string')&&typeof stored.title==='string'&&typeof stored.creator==='string'&&typeof stored.free_space==='boolean'){setDraft(stored,true);}else setDraft(blankCard());renderGallery();if(requested&&/^[0-9a-f-]{36}$/i.test(requested)){setView('gallery');await openCard(requested);}else setView('editor');}catch(e){showGate(e.message,true);}finally{booting=false;}}
+async function boot(code){if(booting)return;booting=true;token=code;$('invite-form').hidden=true;$('gate-message').textContent='Opening your private room…';try{const data=await api('list');roomId=data.room.id;cards=data.cards;$('gate').hidden=true;$('app').hidden=false;$('invite-button').disabled=false;const requested=new URLSearchParams(location.hash.slice(1)).get('card');const stored=storage.get(draftKey());if(stored&&Array.isArray(stored.cells)&&stored.cells.length===25&&stored.cells.every(t=>typeof t==='string')&&typeof stored.title==='string'&&typeof stored.creator==='string'&&typeof stored.free_space==='boolean'){setDraft(stored,true);}else setDraft(blankCard());renderGallery();if(requested&&/^[0-9a-f-]{36}$/i.test(requested)){setView('gallery');await openCard(requested);}else setView(season.years.length?'archive-view':'editor');}catch(e){showGate(e.message,true);}finally{booting=false;}}
 $('invite-form').addEventListener('submit',e=>{e.preventDefault();const code=parseInvite($('invite-input').value);if(!code){$('invite-error').textContent='Paste the full invitation link or its 22-character invite code.';return;}const url=new URL(location.href);url.hash=new URLSearchParams({invite:code});history.replaceState(null,'',url);boot(code);});
 window.addEventListener('hashchange',()=>{const code=new URLSearchParams(location.hash.slice(1)).get('invite');if(code&&parseInvite(code)&&code!==token){if(dirty){toast('Save your draft before opening a different room.',true);history.replaceState(null,'',shareUrl());return;}boot(code);}});
 setInterval(()=>{if(roomId&&activeView==='gallery'&&!document.hidden)refreshCards();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&roomId&&activeView==='gallery')refreshCards();});

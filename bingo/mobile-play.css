@@ -156,3 +156,6 @@ dialog.prediction-popup{padding:0;border:0;background:transparent;overflow:visib
   .mp-word-window .mp-word{flex:none;width:100%}
   .mp-word-window.mp-overflow{-webkit-mask-image:linear-gradient(#000 0%,#000 calc(100% - .85em),transparent);mask-image:linear-gradient(#000 0%,#000 calc(100% - .85em),transparent)}
 }
+
+.mp-hint{background:#103553;border:1px solid #347cba;border-left:4px solid #36a8ff;color:#d7edff}.mp-hint strong,.mp-hint-icon{color:#8bcfff}.mp-options button:not(:disabled){opacity:1;color:#eff7ff;border-color:#538cc1}
+.workspace-nav .tabs{flex-wrap:wrap;column-gap:16px}.archive-card{margin:12px 0}.archive-card summary{cursor:pointer}.archive-card summary span{display:block;color:#b5c6d8}.archive-card li{padding:4px 0}#finalize-year{margin:12px 0}

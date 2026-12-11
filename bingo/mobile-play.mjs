@@ -37,7 +37,7 @@ export function playSurface(grid){
   function sizeControls(refresh,compact=false){
     const shown=compact?mobileFocusSize:size;
     board.dataset.textStep=shown;
-    const bar=el('div','mp-options');bar.append(el('span','','Text size'));
+    const bar=el('div','mp-options');bar.append(el('span','','Text size · '+(shown===(compact?-1:defaultSize)?'Default':shown===minSize?'Smallest':shown===maxSize?'Largest':(shown>0?'+':'')+shown)));
     function changeSize(next,focusClass){
       if(compact)mobileFocusSize=next;else size=next;
       remember();refresh();
